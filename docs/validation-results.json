@@ -1,0 +1,126 @@
+{
+  "date": "2026-12-12",
+  "test_count": 17,
+  "passed_count": 17,
+  "results": [
+    {
+      "test": "tb_button_input",
+      "passed": true,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 1.514
+    },
+    {
+      "test": "tb_gravity_step",
+      "passed": true,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 0.186
+    },
+    {
+      "test": "tb_gravity_vector",
+      "passed": true,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 0.142
+    },
+    {
+      "test": "tb_hourglass_buttons",
+      "passed": true,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 0.14
+    },
+    {
+      "test": "tb_hourglass_control",
+      "passed": true,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 0.134
+    },
+    {
+      "test": "tb_hourglass_scene",
+      "passed": true,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 1.847
+    },
+    {
+      "test": "tb_hourglass_timer",
+      "passed": true,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 0.166
+    },
+    {
+      "test": "tb_sand_animation",
+      "passed": true,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 0.151
+    },
+    {
+      "test": "tb_sand_bram",
+      "passed": true,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 0.158
+    },
+    {
+      "test": "tb_sand_directions",
+      "passed": true,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 0.171
+    },
+    {
+      "test": "tb_sand_grid_bram",
+      "passed": true,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 0.152
+    },
+    {
+      "test": "tb_sand_grid",
+      "passed": true,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 0.171
+    },
+    {
+      "test": "tb_sand_tilt",
+      "passed": true,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 0.697
+    },
+    {
+      "test": "tb_sand_vessel",
+      "passed": true,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 62.583
+    },
+    {
+      "test": "tb_second_tick",
+      "passed": true,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 0.175
+    },
+    {
+      "test": "tb_time_setting",
+      "passed": true,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 0.142
+    },
+    {
+      "test": "tb_timer_core",
+      "passed": true,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 0.132
+    }
+  ]
+}

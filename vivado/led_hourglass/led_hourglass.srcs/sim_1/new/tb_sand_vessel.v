@@ -3,6 +3,7 @@ module tb_sand_vessel;
     localparam integer W=36,H=128,N=W*H,A=$clog2(N);
     reg clk=0; always #5 clk=!clk;
     reg rst=1,step_event=0,edit_en=0,edit_data=0,read_en=0;
+    reg signed [1:0] move_y=1;
     reg [A-1:0] edit_addr=0,read_addr=0;
     reg [A-1:0] mask_addr;
     wire read_data,read_wall,busy,frame_done,mask_wall;
@@ -11,6 +12,7 @@ module tb_sand_vessel;
     integer i,f,x,y,total,bottom;
     sand_grid_bram #(.VESSEL_WALLS(1)) dut (
         .clk(clk),.rst(rst),.step_event(step_event),
+        .move_x(2'sd0),.move_y(move_y),
         .edit_en(edit_en),.edit_addr(edit_addr),.edit_data(edit_data),
         .read_en(read_en),.read_addr(read_addr),.read_data(read_data),
         .read_wall(read_wall),.busy(busy),.frame_done(frame_done)
@@ -61,11 +63,16 @@ module tb_sand_vessel;
         end
     endtask
     task model_frame;
-        integer k,target,xx,left,right,down;
+        integer k,index,target,xx,left,right,down;
         begin
             prefer=!prefer;
-            for(k=N-1;k>=0;k=k-1) if(expected[k] && k<N-W) begin
-                target=k; xx=k%W; down=k+W; left=down-1; right=down+1;
+            for(index=N-1;index>=0;index=index-1) begin
+                if(move_y<0) k=(H-1-index/W)*W+index%W;
+                else k=index;
+                if(expected[k] && ((move_y>0 && k<N-W)||(move_y<0 && k>=W))) begin
+                target=k; xx=k%W;
+                if(move_y<0) down=k-W;else down=k+W;
+                left=down-1; right=down+1;
                 if(!expected[down]&&!wall(down)) target=down;
                 else if(prefer) begin
                     if(xx<W-1&&!expected[right]&&!wall(right)) target=right;
@@ -75,6 +82,7 @@ module tb_sand_vessel;
                     else if(xx<W-1&&!expected[right]&&!wall(right)) target=right;
                 end
                 if(target!=k) begin expected[k]=0; expected[target]=1; end
+                end
             end
         end
     endtask
@@ -113,7 +121,20 @@ module tb_sand_vessel;
             end
         end
         if(bottom!=96) $fatal(1,"Not all grains passed the neck: %0d",bottom);
-        $display("PASS: exact 36x128 outline, wall write rejection, reference frames, 96 grains passed neck without loss");
+        move_y=-1;
+        for(f=170;f<340;f=f+1) begin
+            model_frame;
+            @(negedge clk);step_event=1;
+            @(negedge clk);step_event=0;
+            wait_idle;
+            if(!frame_done) $fatal(1,"No upward frame completion");
+            if(f%10==0 || f==339)begin
+                check_grid;
+                if(total!=96) $fatal(1,"Grain loss while going up");
+            end
+        end
+        if(bottom!=0) $fatal(1,"Grains did not return through neck: %0d",bottom);
+        $display("PASS: exact 36x128 outline, wall rejection, 96 grains through neck DOWN and UP without loss");
         $finish;
     end
     initial begin #200000000; $fatal(1,"Watchdog timeout"); end

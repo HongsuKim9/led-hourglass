@@ -12,6 +12,7 @@ module tb_sand_grid_bram;
     integer i,f;
     sand_grid_bram #(.WIDTH(WIDTH),.HEIGHT(HEIGHT)) dut (
         .clk(clk),.rst(rst),.step_event(step_event),
+        .move_x(2'sd0),.move_y(2'sd1),
         .edit_en(edit_en),.edit_addr(edit_addr),.edit_data(edit_data),
         .read_en(read_en),.read_addr(read_addr),.read_data(read_data),
         .busy(busy),.frame_done(frame_done)

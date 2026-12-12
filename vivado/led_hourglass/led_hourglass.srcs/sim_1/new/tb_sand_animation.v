@@ -8,10 +8,11 @@ module tb_sand_animation;
     wire read_data,busy,frame_start,frame_done;
     integer phase=0,starts=0,completions=0,skipped_busy=0,skipped_edit=0;
     integer base_starts,base_done,i,row;
-    reg expected_start;
+    reg expected_start,pending_request=0;
 
     sand_animation #(.WIDTH(WIDTH),.HEIGHT(HEIGHT),.VESSEL_WALLS(0),.CYCLES_PER_FRAME(CYCLES_PER_FRAME)) dut (
         .clk(clk),.rst(rst),.edit_en(edit_en),.edit_addr(edit_addr),.edit_data(edit_data),
+        .gx(10'sd0),.gy(10'sd256),
         .read_en(read_en),.read_addr(read_addr),.read_data(read_data),
         .busy(busy),.frame_start(frame_start),.frame_done(frame_done)
     );
@@ -20,10 +21,12 @@ module tb_sand_animation;
     always @(posedge clk) begin
         if(rst) begin
             phase=0;
+            pending_request=0;
             if(frame_start !== 0) $fatal(1,"Start during reset");
         end else begin
-            expected_start=(phase==CYCLES_PER_FRAME-1)&&!busy&&!edit_en;
+            expected_start=pending_request&&!edit_en;
             if(frame_start !== expected_start) $fatal(1,"Wrong start cadence at phase %0d",phase);
+            pending_request=(phase==CYCLES_PER_FRAME-1)&&!busy&&!edit_en;
             if(phase==CYCLES_PER_FRAME-1) begin
                 if(busy) skipped_busy=skipped_busy+1;
                 if(!busy&&edit_en) skipped_edit=skipped_edit+1;

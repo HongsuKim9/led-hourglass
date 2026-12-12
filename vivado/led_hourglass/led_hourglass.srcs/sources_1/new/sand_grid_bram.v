@@ -1,12 +1,14 @@
 `timescale 1ns / 1ps
 
-// Downward-only sand simulation. Tilt, vessel walls and timer gating come later.
+// Downward-only sand simulation, with optional fixed vessel walls.
+// Tilt and timer gating come later.
 // External edits and reads are accepted only while busy = 0.
 // edit_en has priority over step_event. read_data is synchronous (see sand_bram).
 // Reset aborts a frame and starts a one-cell-per-clock clear; wait for !busy.
 module sand_grid_bram #(
     parameter integer WIDTH = 36,
     parameter integer HEIGHT = 128,
+    parameter integer VESSEL_WALLS = 0,
     parameter integer ADDR_WIDTH = (WIDTH*HEIGHT > 1) ? $clog2(WIDTH*HEIGHT) : 1
 )(
     input wire clk, rst,
@@ -17,6 +19,7 @@ module sand_grid_bram #(
     input wire read_en,
     input wire [ADDR_WIDTH-1:0] read_addr,
     output wire read_data,
+    output reg read_wall,
     output wire busy,
     output reg frame_done
 );
@@ -32,10 +35,31 @@ module sand_grid_bram #(
     reg prefer_right, second_diagonal;
     reg ram_write_en, ram_write_data, ram_read_en;
     reg [ADDR_WIDTH-1:0] ram_write_addr, ram_read_addr;
+    wire write_is_wall, read_is_wall;
     assign busy = rst || (state != IDLE);
 
+    generate
+        if (VESSEL_WALLS) begin : vessel
+            hourglass_mask #(.WIDTH(WIDTH),.HEIGHT(HEIGHT),.ADDR_WIDTH(ADDR_WIDTH)) write_mask (
+                .cell_addr(ram_write_addr),.is_wall(write_is_wall)
+            );
+            hourglass_mask #(.WIDTH(WIDTH),.HEIGHT(HEIGHT),.ADDR_WIDTH(ADDR_WIDTH)) read_mask (
+                .cell_addr(ram_read_addr),.is_wall(read_is_wall)
+            );
+        end else begin : rectangle
+            assign write_is_wall=1'b0;
+            assign read_is_wall=1'b0;
+        end
+    endgenerate
+
+    // Wall status travels with synchronous read_data and holds when not reading.
+    always @(posedge clk) begin
+        if (rst) read_wall<=0;
+        else if (ram_read_en) read_wall<=read_is_wall;
+    end
+
     sand_bram #(.WIDTH(WIDTH), .HEIGHT(HEIGHT), .ADDR_WIDTH(ADDR_WIDTH)) memory (
-        .clk(clk), .write_en(ram_write_en), .write_addr(ram_write_addr),
+        .clk(clk), .write_en(ram_write_en && (!ram_write_data || !write_is_wall)), .write_addr(ram_write_addr),
         .write_data(ram_write_data), .read_en(ram_read_en),
         .read_addr(ram_read_addr), .read_data(read_data)
     );
@@ -83,12 +107,12 @@ module sand_grid_bram #(
                 end
                 CELL_REQ: state<=CELL_WAIT;
                 CELL_WAIT: begin
-                    if (read_data && cursor < CELL_COUNT-WIDTH) state<=DOWN_REQ;
+                    if (read_data && !read_wall && cursor < CELL_COUNT-WIDTH) state<=DOWN_REQ;
                     else state<=NEXT_CELL;
                 end
                 DOWN_REQ: state<=DOWN_WAIT;
                 DOWN_WAIT: begin
-                    if (!read_data) begin destination<=cursor+WIDTH; state<=ERASE; end
+                    if (!read_data && !read_wall) begin destination<=cursor+WIDTH; state<=ERASE; end
                     else state<=FIRST_DIAG;
                 end
                 FIRST_DIAG: begin
@@ -107,7 +131,7 @@ module sand_grid_bram #(
                 end
                 DIAG_REQ: state<=DIAG_WAIT;
                 DIAG_WAIT: begin
-                    if (!read_data) state<=ERASE;
+                    if (!read_data && !read_wall) state<=ERASE;
                     else if (!second_diagonal) state<=SECOND_DIAG;
                     else state<=NEXT_CELL;
                 end

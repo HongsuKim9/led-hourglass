@@ -6,6 +6,7 @@
 module sand_animation #(
     parameter integer WIDTH = 36,
     parameter integer HEIGHT = 128,
+    parameter integer VESSEL_WALLS = 1,
     parameter integer CYCLES_PER_FRAME = 400_000,
     parameter integer ADDR_WIDTH = (WIDTH*HEIGHT > 1) ? $clog2(WIDTH*HEIGHT) : 1
 )(
@@ -16,6 +17,7 @@ module sand_animation #(
     input wire read_en,
     input wire [ADDR_WIDTH-1:0] read_addr,
     output wire read_data,
+    output wire read_wall,
     output wire busy,
     output wire frame_start,
     output wire frame_done
@@ -31,10 +33,10 @@ module sand_animation #(
 
     assign frame_start = animation_tick && !busy && !edit_en;
 
-    sand_grid_bram #(.WIDTH(WIDTH), .HEIGHT(HEIGHT), .ADDR_WIDTH(ADDR_WIDTH)) grid (
+    sand_grid_bram #(.WIDTH(WIDTH), .HEIGHT(HEIGHT), .VESSEL_WALLS(VESSEL_WALLS), .ADDR_WIDTH(ADDR_WIDTH)) grid (
         .clk(clk), .rst(rst), .step_event(frame_start),
         .edit_en(edit_en), .edit_addr(edit_addr), .edit_data(edit_data),
-        .read_en(read_en), .read_addr(read_addr), .read_data(read_data),
+        .read_en(read_en), .read_addr(read_addr), .read_data(read_data), .read_wall(read_wall),
         .busy(busy), .frame_done(frame_done)
     );
 endmodule

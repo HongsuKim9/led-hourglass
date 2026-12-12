@@ -10,7 +10,7 @@ module tb_sand_animation;
     integer base_starts,base_done,i,row;
     reg expected_start;
 
-    sand_animation #(.WIDTH(WIDTH),.HEIGHT(HEIGHT),.CYCLES_PER_FRAME(CYCLES_PER_FRAME)) dut (
+    sand_animation #(.WIDTH(WIDTH),.HEIGHT(HEIGHT),.VESSEL_WALLS(0),.CYCLES_PER_FRAME(CYCLES_PER_FRAME)) dut (
         .clk(clk),.rst(rst),.edit_en(edit_en),.edit_addr(edit_addr),.edit_data(edit_data),
         .read_en(read_en),.read_addr(read_addr),.read_data(read_data),
         .busy(busy),.frame_start(frame_start),.frame_done(frame_done)

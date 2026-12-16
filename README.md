@@ -76,7 +76,7 @@ hourglass_buttons        별도 검증한 타이머/버튼 하위 시스템
 ## 남은 작업
 
 1. 설정 시간과 중앙 통로의 모래 통과량 연결, pause/reset 동작 통합.
-   - [30Hz 누적 목표량 계산](docs/timer-sand-budget.md)은 독립 모듈로 검증했고, 실제 통로 연결이 남아 있습니다.
+   - [30Hz 누적 목표량](docs/timer-sand-budget.md)과 [중앙 통로 제한](docs/sand-neck-quota.md)을 테스트벤치에서 연결·검증했습니다. 실제 scene의 초기 배치·pause/reset·종료 처리를 묶는 상위 연결은 남아 있습니다.
 2. IMU 통신과 자세 판정·히스테리시스·유지 시간 처리.
 3. LCD 사양 확정, 픽셀 생성·전송, 메모리 읽기 중재.
 4. 보드 핀·전압·리셋·타이밍 제약과 실제 하드웨어 검증.

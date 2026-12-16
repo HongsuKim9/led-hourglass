@@ -5,7 +5,8 @@
 // External edits/reads require !busy. Reset clears one memory cell per clock.
 module sand_grid_bram #(
     parameter integer WIDTH=36, HEIGHT=128, VESSEL_WALLS=0,
-    parameter integer ADDR_WIDTH=(WIDTH*HEIGHT>1)?$clog2(WIDTH*HEIGHT):1
+    parameter integer ADDR_WIDTH=(WIDTH*HEIGHT>1)?$clog2(WIDTH*HEIGHT):1,
+    parameter integer CONTROLLED_TRANSFER=0
 )(
     input wire clk,rst,step_event,
     input wire signed [1:0] move_x,move_y,
@@ -16,9 +17,14 @@ module sand_grid_bram #(
     output wire read_data,
     output reg read_wall,
     output wire busy,
-    output reg frame_done
+    output reg frame_done,
+    // Used only when CONTROLLED_TRANSFER=1. Other movement is unaffected.
+    input wire allow_down,allow_up,
+    // Commit strobes: sample at posedge clk when the destination is written.
+    output wire crossing_down,crossing_up
 );
     localparam integer CELL_COUNT=WIDTH*HEIGHT;
+    localparam integer NECK_BOUNDARY=(HEIGHT/2)*WIDTH;
     localparam integer X_BITS=(WIDTH>1)?$clog2(WIDTH):1;
     localparam integer Y_BITS=(HEIGHT>1)?$clog2(HEIGHT):1;
     localparam [3:0] CLEAR=0,IDLE=1,CELL_REQ=2,CELL_WAIT=3,
@@ -40,6 +46,12 @@ module sand_grid_bram #(
     reg [ADDR_WIDTH-1:0] ram_write_addr,ram_read_addr;
     wire write_is_wall,read_is_wall;
     assign busy=rst||(state!=IDLE);
+    wire destination_down=(cursor<NECK_BOUNDARY)&&(destination>=NECK_BOUNDARY);
+    wire destination_up=(cursor>=NECK_BOUNDARY)&&(destination<NECK_BOUNDARY);
+    wire transfer_allowed=!CONTROLLED_TRANSFER ||
+        ((!destination_down||allow_down)&&(!destination_up||allow_up));
+    assign crossing_down=!rst&&(state==PLACE)&&destination_down;
+    assign crossing_up=!rst&&(state==PLACE)&&destination_up;
 
     generate
         if(VESSEL_WALLS) begin:vessel
@@ -115,7 +127,9 @@ module sand_grid_bram #(
                 end
                 CELL_REQ:begin ram_read_en=1;ram_read_addr=cursor;end
                 TARGET_REQ:begin ram_read_en=1;ram_read_addr=destination;end
-                ERASE:begin ram_write_en=1;ram_write_addr=cursor;end
+                // Authorize before erasing. Once erased, PLACE must complete,
+                // even if pause arrives on the following clock.
+                ERASE:begin ram_write_en=transfer_allowed;ram_write_addr=cursor;end
                 PLACE:begin ram_write_en=1;ram_write_addr=destination;ram_write_data=1;end
                 default:begin end
             endcase
@@ -163,7 +177,11 @@ module sand_grid_bram #(
                     else if(candidate_index==2) state<=NEXT_CELL;
                     else begin candidate_index<=candidate_index+1'b1;state<=SELECT_TARGET;end
                 end
-                ERASE:state<=PLACE;
+                ERASE:begin
+                    if(transfer_allowed) state<=PLACE;
+                    else if(candidate_index==2) state<=NEXT_CELL;
+                    else begin candidate_index<=candidate_index+1'b1;state<=SELECT_TARGET;end
+                end
                 PLACE:state<=NEXT_CELL;
                 NEXT_CELL:begin
                     if(column==end_x&&row==end_y) begin state<=IDLE;frame_done<=1;end

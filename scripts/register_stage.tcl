@@ -10,7 +10,7 @@ namespace eval ::hourglass_project {
             sand_grid tb_sand_grid sand_bram tb_sand_bram sand_grid_bram tb_sand_grid_bram \
             sand_animation tb_sand_animation hourglass_shape tb_sand_vessel \
             gravity_vector tb_gravity_vector gravity_step tb_gravity_step \
-            sand_tilt tb_sand_tilt hourglass_scene tb_hourglass_scene sand_budget tb_sand_budget]
+            sand_tilt tb_sand_tilt hourglass_scene tb_hourglass_scene sand_budget tb_sand_budget sand_budget_clock tb_sand_budget_clock]
         if {![dict exists $tops $stage]} {error "Unknown stage: $stage"}
         if {[get_projects -quiet] eq ""} {error "Open a led_hourglass project first, or source scripts/create_project.tcl"}
         set actual [file normalize [file join [get_property DIRECTORY [current_project]] "[get_property NAME [current_project]].xpr"]]

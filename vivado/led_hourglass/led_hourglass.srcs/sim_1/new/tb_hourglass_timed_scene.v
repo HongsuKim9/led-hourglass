@@ -27,6 +27,7 @@ module tb_hourglass_timed_scene;
         #2;
         if(!rst&&!clear)begin
             if(fault||deadline_miss)$fatal(1,"scene fault or missed slot");
+            if(dut.flight_left+dut.flight_right!==inflight)$fatal(1,"flight lane accounting");
             if(launch_event)begin if(outlet)right_count=right_count+1;else left_count=left_count+1;end
             if(frame_done)begin
                 frame_count=frame_count+1;

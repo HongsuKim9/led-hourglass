@@ -103,3 +103,18 @@ Vivado 2026.1, xc7a35tcpg236-1, sand_grid_quota 기본 매개변수(36×128, TOT
 Vivado 2026.1 / xc7a35tcpg236-1에서 hourglass_timed_scene native 기본값으로 OOC 합성 통과: LUT 1667/20800(8.01%), 레지스터 498, RAMB18 1개, DSP 9개. FIFO는 distributed RAM입니다. 오류·중대 경고 0개이며 상수 전파 중 불필요한 DSP 인스턴스 제거 경고 1개가 있었습니다. 초기 배치·목표 계산·전달·중력 격자 하위 시스템의 수치이며 LCD/IMU/보드 top과 배치·배선 타이밍 검증은 포함하지 않습니다. 새 scripts/check_timed_synthesis.tcl로 재현할 수 있습니다.
 
 재현 명령과 정확도·메모리 중재 조건은 [시간별 보정 전달](timed-sand-transfer.md)에 기록했습니다. 최초 공개 17개 결과 JSON은 시점 기록으로 유지합니다.
+
+
+## 센서·제품 제어·픽셀 통합 — 2026-12-18
+
+새 테스트 9개(tb_hourglass_pose, tb_hourglass_app, tb_i2c_register_master, tb_qmi8658_control, tb_lcd_spi_init, tb_hourglass_display, tb_hourglass_raster, tb_hourglass_system, tb_hourglass_rgb_guard)를 Icarus와 Vivado XSim에서 통과했습니다. 두 전체 스트림 프레임과 전체 180×640 래스터 프레임, bank coherence·backpressure·180도 방향·DE 파이프라인·RGB666 배선 순서를 검사했습니다. I2C 모델은 쓰기·반복 START·ACK/NACK·clock stretch·정지된 버스 타임아웃을, QMI 프로파일 모델은 주소 탐색·리셋·AHB 명령·잠금 12바이트·endian·초기 샘플 폐기를 검사합니다. 가상 가속도·버튼에서 시작·눕힘 정지·재개·취소·재시작과 전체 화면 출력까지 통합 검사했습니다. 실제 센서·패널 측정은 아닙니다.
+
+기존 tb_hourglass_timed_scene과 tb_timed_capacity도 Vivado에서 회귀 통과했습니다. native 격자의 수량 보존·수평 보정·FIFO 취소·1400알 초기 용량 검사를 유지합니다. 저장소에 총 33개 테스트벤치가 있으나 이번 변경에서 전체 33개를 모두 재실행했다고 주장하지 않습니다.
+
+Vivado 2026.1 / xc7a35tcpg236-1에서 hourglass_sensor_top, RASTER_MODE=1, native 1400알·180×640을 I/O 버퍼와 함께 합성했습니다. LUT 4667/20800(22.44%), 레지스터 1074, RAMB18 2개, DSP 12개입니다. SCL/SDA의 물리 IOBUF 2개 존재를 검사했습니다. 오류·중대 경고 0개, 일반 경고 14개(고정 프리셋의 상위 0비트·래스터 모드에서 불필요한 stream 신호 제거·상수 DSP 제거)입니다.
+
+처음 OOC 합성은 I/O buffer 삽입을 생략해 I2C tristate를 논리로 변환하는 중대 경고가 발생했습니다. 자원 검사 방식을 일반 합성으로 바꾸고 IOBUF 보존을 검증하여 해소했습니다. 경고를 숨겨 통과로 처리한 것이 아닙니다. 이 결과는 동작 중인 센서·제어·모래·렌더러 경계이며 아직 미설정된 물리 패널 초기화 프로파일과 핀·전압·실제 PCLK·배치 및 배선 검증을 포함하지 않습니다.
+
+새 scripts/check_system_synthesis.tcl로 재현합니다. 요약은 [system-briefing.md](system-briefing.md), 패널 정보의 출처와 미확정 값은 [panel-hd338003c30.md](panel-hd338003c30.md)에 기록했습니다.
+
+추가 tb_hourglass_rgb_guard도 Icarus·Vivado에서 통과했습니다. 기본 물리 top 전체를 연결해 버튼 없는 전원 초기 리셋, IMU 기준 대기, 패널 미설정 상태의 출력 비활성화를 검사했습니다. FIFO 좌우 레인 합과 전체 이동 중 수량 일치도 기존 timed scene 검사에 추가해 통과했습니다.

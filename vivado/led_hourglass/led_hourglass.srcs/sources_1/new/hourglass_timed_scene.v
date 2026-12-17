@@ -10,7 +10,8 @@ module hourglass_timed_scene #(
     parameter integer LEAD_UPDATES=5,
     parameter integer ADDR_WIDTH=$clog2(WIDTH*HEIGHT),
     parameter integer COUNT_WIDTH=(GRAINS>0)?$clog2(GRAINS+1):1,
-    parameter integer UPDATE_WIDTH=$clog2(65535*UPDATES_PER_SECOND+1)
+    parameter integer UPDATE_WIDTH=$clog2(65535*UPDATES_PER_SECOND+1),
+    parameter integer ENABLE_DISPLAY_HOLD=0
 )(
     input wire clk,rst,clear,start_event,pause_req,
     input wire [15:0] set_seconds,
@@ -26,7 +27,9 @@ module hourglass_timed_scene #(
     output wire [COUNT_WIDTH-1:0] target_grains,departure_target,in_flight,
     output reg [COUNT_WIDTH-1:0] launched_grains,delivered_grains,corrected_grains,
     output reg launch_event,arrival_event,event_outlet,event_corrected,
-    output wire frame_start,frame_done
+    output wire frame_start,frame_done,
+    input wire display_hold,
+    output reg [COUNT_WIDTH-1:0] flight_left,flight_right
 );
     localparam integer DEPTH=(GRAINS*LEAD_UPDATES+UPDATES_PER_SECOND-1)/UPDATES_PER_SECOND+2;
     localparam integer PTR_WIDTH=(DEPTH>1)?$clog2(DEPTH):1;
@@ -37,6 +40,7 @@ module hourglass_timed_scene #(
     reg [PTR_WIDTH-1:0] head,tail;
     reg [1:0] flight_queue[0:DEPTH-1]; // {already corrected, outlet right}
     wire scene_rst=rst||clear;
+    wire hold_display=ENABLE_DISPLAY_HOLD&&display_hold;
     wire frame_tick,time_tick,seed_done,grid_busy;
     wire [ADDR_WIDTH:0] grains_loaded;
     wire seed_edit_en,seed_edit_data;
@@ -58,7 +62,7 @@ module hourglass_timed_scene #(
 
     assign in_flight=launched_grains-delivered_grains;
     assign busy=loading||grid_busy||(state!=QUIET);
-    assign start_ready=!scene_rst&&!busy&&!session_started&&!read_en;
+    assign start_ready=!scene_rst&&!busy&&!session_started&&!read_en&&!hold_display;
     assign start_accepted=start_event&&start_ready&&settings_ok;
     assign read_ready=!scene_rst&&!busy&&!frame_tick&&!start_event;
     assign time_tick=frame_tick&&active&&!pause_req;
@@ -106,6 +110,7 @@ module hourglass_timed_scene #(
             active<=0;time_done<=0;done<=0;fault<=0;deadline_miss<=0;
             remaining_seconds<=0;elapsed_updates<=0;subsecond<=0;
             launched_grains<=0;delivered_grains<=0;corrected_grains<=0;head<=0;tail<=0;
+            flight_left<=0;flight_right<=0;
             launch_event<=0;arrival_event<=0;event_outlet<=0;event_corrected<=0;read_valid<=0;
         end else begin
             launch_event<=0;arrival_event<=0;
@@ -114,7 +119,7 @@ module hourglass_timed_scene #(
             if(start_event&&start_ready&&!settings_ok)fault<=1;
             if(frame_tick&&!loading)begin
                 frame_pending<=1;
-                if(state!=QUIET)deadline_miss<=1;
+                if(state!=QUIET||hold_display)deadline_miss<=1;
             end
             if(time_tick)begin
                 elapsed_updates<=elapsed_updates+1'b1;
@@ -130,7 +135,7 @@ module hourglass_timed_scene #(
                 elapsed_updates<=0;subsecond<=0;time_done<=0;done<=0;
                 frame_pending<=0;state<=QUOTAS;
             end else if(!loading)case(state)
-                QUIET:if(frame_tick)state<=QUOTAS;
+                QUIET:if((frame_tick||frame_pending)&&!hold_display)state<=QUOTAS;
                 QUOTAS:if(quotas_ready)begin
                     if(command_valid&&command_ready)begin job_arrival<=choose_arrival;state<=JOB_WAIT;end
                     else if(gravity_request)begin frame_pending<=0;state<=GRAVITY_WAIT;end
@@ -145,10 +150,14 @@ module hourglass_timed_scene #(
                         event_outlet<=job_outlet;event_corrected<=job_corrected;
                         if(job_arrival)begin
                             delivered_grains<=delivered_grains+1'b1;arrival_event<=1;
+                            if(flight_queue[head][0])flight_right<=flight_right-1'b1;
+                            else flight_left<=flight_left-1'b1;
                             if(job_corrected&&!flight_queue[head][1])corrected_grains<=corrected_grains+1'b1;
                             if(head==DEPTH-1)head<=0;else head<=head+1'b1;
                         end else begin
                             launched_grains<=launched_grains+1'b1;launch_event<=1;
+                            if(job_outlet)flight_right<=flight_right+1'b1;
+                            else flight_left<=flight_left+1'b1;
                             flight_queue[tail]<={job_corrected,job_outlet};
                             if(job_corrected)corrected_grains<=corrected_grains+1'b1;
                             if(tail==DEPTH-1)tail<=0;else tail<=tail+1'b1;

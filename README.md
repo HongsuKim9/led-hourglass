@@ -11,8 +11,8 @@ Verilog·Vivado·KiCad를 배우기 위한 개인 학습 프로젝트입니다. 
 - 모래 계산 격자: **36×128**, 계획한 표시 배율은 한 칸당 **5×5픽셀**입니다. LCD 출력 회로는 아직 없습니다.
 - 위아래 직사각형 공간과 가운데 좁은 통로, BRAM에 칸별 모래 상태 저장.
 - 부호 있는 `gx`, `gy`의 입력을 이동 빈도로 바꾸어 격자에서 이동합니다. 현재 값은 테스트벤치가 공급하며, 실제 IMU는 연결하지 않았습니다.
-- 리셋 후 위쪽 공간에 모래 1,400알을 자동 배치하고 자유 낙하를 시작하는 **모래 화면 하위 시스템**까지 구현했습니다.
-- 타이머·버튼 제어는 별도 모듈로 검증했지만 모래 화면과는 아직 연결하지 않았습니다.
+- 현재 기본 top은 **hourglass_timed_scene**입니다. 초기 1,400알 배치, 중앙 2칸 통로, 시간별 출발 예약·보정 도착, 공간 내부 기울기 반응을 연결했습니다. [알고리즘과 파일 변경 설명](docs/timed-sand-transfer.md)을 참고하세요.
+- 새 화면 top에는 갱신 단위 시간 진행·pause·완료가 있으며, 이전 버튼·뒤집기 FSM과의 연결은 남아 있습니다.
 
 첫 실물은 **한 면·USB 전원**을 목표로 합니다. 네 면, 배터리 충전, 잔량 표시, 작은 케이스는 후속 범위입니다. 실제 부품 내장 가능성이 확정된 프로젝트가 아닙니다.
 
@@ -42,12 +42,12 @@ pwsh -File scripts/run_tests.ps1 -Test tb_gravity_step,tb_sand_tilt
 vivado -mode batch -source scripts/create_project.tcl
 ```
 
-생성 위치는 `build/vivado/led_hourglass/led_hourglass.xpr`이며, 설계 top은 `hourglass_scene`, 시뮬레이션 top은 `tb_hourglass_scene`입니다. GUI에서 프로젝트를 연 뒤 **Run Behavioral Simulation → Run All**로 실행합니다.
+생성 위치는 `build/vivado/led_hourglass/led_hourglass.xpr`이며, 설계 top은 `hourglass_timed_scene`, 시뮬레이션 top은 `tb_hourglass_timed_scene`입니다. GUI에서 프로젝트를 연 뒤 **Run Behavioral Simulation → Run All**로 실행합니다.
 
 이미 원래 위치의 프로젝트를 사용 중이면 Tcl Console에서 다음 스크립트를 source해도 됩니다. 경로는 복제한 저장소 위치에 맞춥니다.
 
 ```tcl
-source scripts/add_hourglass_scene.tcl
+source scripts/add_hourglass_timed_scene.tcl
 ```
 
 등록 스크립트는 열려 있는 시뮬레이션을 종료하고 필요한 파일을 등록합니다. 원래 프로젝트 위치와 재생성한 `build` 위치를 모두 지원합니다. 임의의 다른 프로젝트에는 등록하지 않습니다.
@@ -57,26 +57,24 @@ source scripts/add_hourglass_scene.tcl
 ## 현재 구조
 
 ```text
-hourglass_scene
-├─ sand_seed             초기 모래 배치 쓰기
-└─ sand_animation
-   ├─ second_tick        프레임 요청 주기 생성
-   ├─ gravity_step
-   │  └─ gravity_vector  부호 있는 중력 성분 처리
-   └─ sand_grid_bram      방향별 검사·이동 FSM
-      ├─ sand_bram       모래 비트 저장
-      └─ hourglass_mask  읽기/쓰기 주소의 벽 여부 판단
+hourglass_timed_scene
+├─ sand_seed              초기 배치
+├─ second_tick            30Hz 구간
+├─ sand_budget ×2         도착 목표 / 선행 출발 목표
+├─ sand_transfer + FIFO   알 선택·제거·이동 중·도착 배치
+├─ gravity_step           gx/gy에 따른 공간 내부 움직임
+└─ sand_grid_bram         중앙선 일반 이동 차단, BRAM·벽
 
 hourglass_buttons        별도 검증한 타이머/버튼 하위 시스템
 └─ hourglass_control → hourglass_timer → timer_core + second_tick
 ```
 
-`second_tick`을 인스턴스화할 때 설정한 매개변수에 따라 타이머는 1초, 프레임 요청은 약 33.3ms 주기를 사용합니다. 각 인스턴스는 독립된 카운터입니다.
+현재 timed scene은 second_tick의 약 33.3ms 구간을 이용해 시간 진행과 메모리 작업을 묶습니다. 이전 hourglass_buttons 하위 시스템은 별도 1Hz 카운터를 사용하며 아직 새 scene과 직결하지 않았습니다.
 
 ## 남은 작업
 
-1. 설정 시간과 중앙 통로의 모래 통과량 연결, pause/reset 동작 통합.
-   - [30Hz 누적 목표량](docs/timer-sand-budget.md)과 [중앙 통로 제한](docs/sand-neck-quota.md)을 테스트벤치에서 연결·검증했습니다. 실제 scene의 초기 배치·pause/reset·종료 처리를 묶는 상위 연결은 남아 있습니다.
+1. 시간별 모래 전달 하위 시스템과 기존 버튼·뒤집기 FSM 연결, LCD에 이동 중 알 표현.
+   - [현재 시간별 보정 전달](docs/timed-sand-transfer.md)은 초기 배치·pause·취소 재배치·완료를 포함합니다. 예전 자유 낙하 scene과 순통과 한도 실험은 비교용으로 보존합니다.
 2. IMU 통신과 자세 판정·히스테리시스·유지 시간 처리.
 3. LCD 사양 확정, 픽셀 생성·전송, 메모리 읽기 중재.
 4. 보드 핀·전압·리셋·타이밍 제약과 실제 하드웨어 검증.

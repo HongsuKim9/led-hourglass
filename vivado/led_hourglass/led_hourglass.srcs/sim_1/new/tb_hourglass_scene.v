@@ -21,8 +21,8 @@ module tb_hourglass_scene;
         real t;
         begin
             x=addr%W;y=addr/W;if(y<64)e=y;else e=127-y;
-            if(e<=38)m=0;
-            else begin t=(e-38)/24.0;if(t>1.0)t=1.0;m=$rtoi(16*t*t*(3-2*t)+0.5);end
+            if(e<=36)m=0;
+            else begin t=(e-36)/26.0;if(t>1.0)t=1.0;m=$rtoi(17*t*t*(3-2*t)+0.5);end
             wall=(x<m)||(x>=36-m);
         end
     endfunction

@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 
 // Read-only vessel geometry; no sand is stored here.
-// 36x128 exactly matches the approved browser prototype (rounded smoothstep).
+// 36x128: approved two-cell neck, round(17*smoothstep((edge-36)/26)).
 // Other grid sizes sample the same outline at cell centers.
 module hourglass_mask #(
     parameter integer WIDTH=36,
@@ -20,22 +20,23 @@ module hourglass_mask #(
         if(y<64) edge_row=y;
         else edge_row=127-y;
         case(edge_row)
-            41,42: margin=1;
-            43: margin=2;
-            44,45: margin=3;
-            46: margin=4;
-            47: margin=5;
-            48: margin=6;
-            49: margin=7;
-            50: margin=8;
-            51: margin=9;
-            52: margin=10;
-            53: margin=11;
-            54: margin=12;
-            55: margin=13;
-            56,57: margin=14;
-            58,59: margin=15;
-            60,61,62,63: margin=16;
+            39,40: margin=1;
+            41,42: margin=2;
+            43: margin=3;
+            44: margin=4;
+            45: margin=5;
+            46: margin=6;
+            47: margin=7;
+            48: margin=8;
+            49,50: margin=9;
+            51: margin=10;
+            52: margin=11;
+            53: margin=12;
+            54: margin=13;
+            55: margin=14;
+            56,57: margin=15;
+            58,59: margin=16;
+            60,61,62,63: margin=17;
             default: margin=0;
         endcase
         is_wall=(cell_addr>=WIDTH*HEIGHT)||(x<margin)||(x>=36-margin);

@@ -10,7 +10,7 @@ namespace eval ::hourglass_project {
             sand_grid tb_sand_grid sand_bram tb_sand_bram sand_grid_bram tb_sand_grid_bram \
             sand_animation tb_sand_animation hourglass_shape tb_sand_vessel \
             gravity_vector tb_gravity_vector gravity_step tb_gravity_step \
-            sand_tilt tb_sand_tilt hourglass_scene tb_hourglass_scene sand_budget tb_sand_budget sand_budget_clock tb_sand_budget_clock sand_grid_quota tb_sand_grid_quota]
+            sand_tilt tb_sand_tilt hourglass_scene tb_hourglass_scene sand_budget tb_sand_budget sand_budget_clock tb_sand_budget_clock sand_grid_quota tb_sand_grid_quota sand_transfer tb_sand_transfer sand_budget_lookahead tb_sand_budget_lookahead timed_capacity tb_timed_capacity hourglass_timed_scene tb_hourglass_timed_scene]
         if {![dict exists $tops $stage]} {error "Unknown stage: $stage"}
         if {[get_projects -quiet] eq ""} {error "Open a led_hourglass project first, or source scripts/create_project.tcl"}
         set actual [file normalize [file join [get_property DIRECTORY [current_project]] "[get_property NAME [current_project]].xpr"]]
@@ -31,7 +31,7 @@ namespace eval ::hourglass_project {
         foreach path $sources {if {[llength [get_files -quiet $path]]==0} {add_files -fileset sources_1 $path}}
         foreach path $tests {if {[llength [get_files -quiet $path]]==0} {add_files -fileset sim_1 $path}}
         # Preserve old timer integration entry points; sand helpers keep design top.
-        if {$stage in {hourglass_control hourglass_buttons button_input sand_grid}} {
+        if {$stage in {hourglass_control hourglass_buttons button_input sand_grid hourglass_timed_scene}} {
             set_property top $stage [get_filesets sources_1]
         }
         set_property top $top [get_filesets sim_1]

@@ -28,11 +28,11 @@ module tb_sand_vessel;
         begin
             xx=address%W; yy=address/W;
             if(yy<64) edge_row=yy; else edge_row=127-yy;
-            if(edge_row<=38) m=0;
+            if(edge_row<=36) m=0;
             else begin
-                t=(edge_row-38)/24.0;
+                t=(edge_row-36)/26.0;
                 if(t>1.0) t=1.0;
-                m=$rtoi(16*t*t*(3-2*t)+0.5);
+                m=$rtoi(17*t*t*(3-2*t)+0.5);
             end
             wall=(xx<m)||(xx>=W-m);
         end

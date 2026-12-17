@@ -92,3 +92,14 @@
 ### 단독 모듈 합성
 
 Vivado 2026.1, xc7a35tcpg236-1, sand_grid_quota 기본 매개변수(36×128, TOTAL_GRAINS=1400, 벽·통로 제어 켬)로 OOC 합성 통과. Slice LUT 524/20,800(2.52%), 레지스터 78, RAMB18 1개, DSP 0개입니다. 오류·중대 경고·경고는 0개였습니다. 이 수치는 격자·벽·순통과 제어만 포함하고 시간 목표량·중력 변환·초기 배치·LCD·센서는 포함하지 않습니다. 배치·배선이나 타이밍 충족 검증도 아닙니다.
+
+
+## 시간별 보정 전달 — 2026-12-18
+
+새 tb_sand_budget_lookahead, tb_sand_transfer, tb_hourglass_timed_scene, tb_timed_capacity 4개를 Icarus와 Vivado XSim에서 각각 통과했습니다. 선행 목표는 1400알·60/180/300초의 모든 갱신을 독립 정수식으로 검사했고, 출구는 직립 100회 50/50을 확인했습니다. native 36×128 전체 세션은 8알로 검사하며 pause 중 내부 이동·이동 중 예약 취소·수평 보정·수량 보존을 확인했습니다. 실제 1400알·60초 프리셋은 초기 8구간이 기본 400000클럭 안에 끝나고 수량이 보존됨을 확인했습니다. 전체 300초 BRAM 세션을 실제 길이로 실행한 결과는 아닙니다.
+
+기존 tb_sand_budget, tb_sand_budget_clock, tb_sand_grid_bram, tb_sand_animation, tb_sand_tilt, tb_hourglass_scene, tb_sand_vessel, tb_sand_grid_quota 8개도 통과했습니다. 벽 기준식은 승인된 2칸 smoothstep으로 갱신했고 기존 96알 왕복 검사도 유지했습니다.
+
+Vivado 2026.1 / xc7a35tcpg236-1에서 hourglass_timed_scene native 기본값으로 OOC 합성 통과: LUT 1667/20800(8.01%), 레지스터 498, RAMB18 1개, DSP 9개. FIFO는 distributed RAM입니다. 오류·중대 경고 0개이며 상수 전파 중 불필요한 DSP 인스턴스 제거 경고 1개가 있었습니다. 초기 배치·목표 계산·전달·중력 격자 하위 시스템의 수치이며 LCD/IMU/보드 top과 배치·배선 타이밍 검증은 포함하지 않습니다. 새 scripts/check_timed_synthesis.tcl로 재현할 수 있습니다.
+
+재현 명령과 정확도·메모리 중재 조건은 [시간별 보정 전달](timed-sand-transfer.md)에 기록했습니다. 최초 공개 17개 결과 JSON은 시점 기록으로 유지합니다.

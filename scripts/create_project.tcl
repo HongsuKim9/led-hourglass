@@ -18,10 +18,10 @@ foreach path [lsort [glob -directory $test_dir tb_*.v]] {
 }
 set clock_file [file join $repo_root constraints clock_12mhz.xdc]
 if {[llength [get_files -quiet $clock_file]]==0} {add_files -fileset constrs_1 $clock_file}
-set_property top hourglass_scene [get_filesets sources_1]
-set_property top tb_hourglass_scene [get_filesets sim_1]
+set_property top hourglass_timed_scene [get_filesets sources_1]
+set_property top tb_hourglass_timed_scene [get_filesets sim_1]
 set_property target_simulator XSim [current_project]
 update_compile_order -fileset sources_1
 update_compile_order -fileset sim_1
 puts "PROJECT_READY: $project_file"
-puts "Simulation top = tb_hourglass_scene; pin mapping and board interfaces are still pending."
+puts "Simulation top = tb_hourglass_timed_scene; pin mapping and board interfaces are still pending."

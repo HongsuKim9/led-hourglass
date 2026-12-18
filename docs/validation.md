@@ -118,3 +118,18 @@ Vivado 2026.1 / xc7a35tcpg236-1에서 hourglass_sensor_top, RASTER_MODE=1, nativ
 새 scripts/check_system_synthesis.tcl로 재현합니다. 요약은 [system-briefing.md](system-briefing.md), 패널 정보의 출처와 미확정 값은 [panel-hd338003c30.md](panel-hd338003c30.md)에 기록했습니다.
 
 추가 tb_hourglass_rgb_guard도 Icarus·Vivado에서 통과했습니다. 기본 물리 top 전체를 연결해 버튼 없는 전원 초기 리셋, IMU 기준 대기, 패널 미설정 상태의 출력 비활성화를 검사했습니다. FIFO 좌우 레인 합과 전체 이동 중 수량 일치도 기존 timed scene 검사에 추가해 통과했습니다.
+
+
+## 30핀 MCU 원본 검토·스트림 경로 — 2026-12-19
+
+사용자 제공 20쪽 원본의 표·FPC 도면·SPI 및 8080 타이밍을 확인했다. 12월 18일 RGB666 래스터 검증은 당시 채팅 가정의 논리 시험으로만 유효하며 실제 이 PDF의 패널 구동을 검증한 것이 아니다. 관련 현재 설명은 panel-hd338003c30.md로 정정했다.
+
+새 tb_lcd_mcu8080_write와 tb_lcd_mcu_frame이 Icarus와 Vivado 2026.1 XSim에서 모두 통과했다. 32개 명령/데이터의 setup·WR low·hold, 수락 이후 enable 해제에도 완료, 기본 비활성 guard, reset을 확인했다. 180×640 전체 화면 두 장(230400개 픽셀)을 가상 prefix와 함께 보내 순서·데이터·전송 대기·화면 끝 bus drain을 확인했고, 잘못된 first/last와 빈 prefix 차단도 검사했다. 가상 prefix는 패널 초기화나 실제 LCD 명령이 아니다. 기존 tb_hourglass_display와 tb_hourglass_system도 Icarus에서 회귀 통과했다. 이번에 저장소의 전체 35개를 재실행한 것은 아니다.
+
+scripts/create_project.tcl은 Vivado batch에서 파일 등록·compile order와 기본 hourglass_sensor_top / tb_hourglass_system 선택을 통과했다. 이미 열려 있는 사용자 GUI 프로젝트를 자동으로 닫거나 바꾸지 않는다. GUI에서 새 설정을 적용하려면 add_hourglass_system.tcl을 source한다.
+
+스트림 모드 hourglass_sensor_top, RASTER_MODE=0, native 1400알·180×640, xc7a35tcpg236-1을 일반 합성했다. LUT 4681/20800(22.50%), FF 1057, RAMB18 2개, DSP 12개이고 I2C IOBUF 2개 보존을 검사했다. 오류·중대 경고 0개, 일반 경고 52개다. 전부 사용하지 않는 raster 포트/레지스터 제거, 고정 설정값의 상위 0비트, 상수 DSP 제거에 해당하며 경고를 숨기지 않았다. 재현은 scripts/check_system_synthesis.tcl, 결과는 .local/system-stream-synthesis/utilization.rpt다. 이 수치는 센서·제품·모래·스트림 렌더러 코어이며 새 MCU bus/prefix를 한 top으로 묶어 측정한 사용량이 아니다.
+
+scripts/check_mcu_synthesis.tcl로 새 두 모듈을 활성화한 시험 설정에서 각각 OOC 합성했다. lcd_mcu8080_write는 LUT 6/FF 24, lcd_mcu_frame은 LUT 50/FF 25다. packetizer의 prefix는 길이 2·상수 0 시험 값이며 실제 명령의 자원 사용량이나 초기화가 검증된 것이 아니다. 두 합성 모두 오류·중대 경고 0개, 일반 경고는 각 설계에서 상수 출력 관련 2개씩이며 도구 세션 마지막 요약은 누적 4개다. 실제 프로파일과 통합하면 사용량이 달라진다.
+
+새 MCU16 전송부는 기존 RGB565 ready/valid 코어에 연결할 수 있는 별도 경계다. 아직 정확한 IC·납품 모드·I/O 전압·백라이트·리셋/초기화·RAM 명령·RGB565 지원·핀 제약이 없으므로 자동 초기화 제품 top, 배치·배선, 보드 다운로드, 실제 센서/패널 동작은 확인하지 않았다. 기존 사용자 sand_seed.v의 작업 수정은 동일 hash로 보존했다.

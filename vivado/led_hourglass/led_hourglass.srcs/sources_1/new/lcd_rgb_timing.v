@@ -1,5 +1,6 @@
 `timescale 1ns / 1ps
-// Seller's provisional 230x656 raster, NOT a factory-confirmed operating mode.
+// LEGACY RGB experiment from seller chat, NOT the supplied 30-pin SPI/MCU PDF.
+// Provisional 230x656 raster, not a factory-confirmed operating mode.
 // 60 Hz needs 9.0528 MHz clk. At 12 MHz this geometry is about 79.53 Hz.
 // Outputs remain parked unless both CONFIG_CONFIRMED and initialized are true.
 module lcd_rgb_timing #(

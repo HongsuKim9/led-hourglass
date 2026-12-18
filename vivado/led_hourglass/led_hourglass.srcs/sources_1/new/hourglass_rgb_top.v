@@ -1,5 +1,7 @@
 `timescale 1ns / 1ps
-// One-face integration boundary. Clock/voltage/polarities/init must be confirmed
+// LEGACY RGB EXPERIMENT: not the 30-pin SPI/MCU module in the supplied PDF.
+// Preserved for regression only; see docs/panel-hd338003c30.md.
+// Clock/voltage/polarities/init must be confirmed
 // before setting PANEL_CONFIG_CONFIRMED=1. Default is deliberately inactive.
 module hourglass_rgb_top #(
     parameter integer CLOCK_HZ=12000000,PANEL_CONFIG_CONFIRMED=0,
